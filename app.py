@@ -5,11 +5,8 @@ from flask import Flask, jsonify, render_template_string
 
 app = Flask(__name__)
 
-# --- CONFIGURAÇÕES DA MÁQUINA ---
-# Windows: 'COM1', 'COM3', etc.
-# Linux / Raspberry Pi: '/dev/ttyUSB0' ou '/dev/ttyACM0'
-# Mac: '/dev/cu.usbmodem...'
-PORTA_SERIAL = 'COM1' 
+
+PORTA_SERIAL = 'COM4' 
 BAUD_RATE = 9600 
 
 distancia_atual = 0.0 
@@ -17,7 +14,7 @@ distancia_atual = 0.0
 def ler_porta_serial():
     global distancia_atual
     
-    while True: # Loop externo para tentar reconectar caso o cabo seja desplugado
+    while True: 
         try:
             print(f"Tentando conectar ao Arduino na porta: {PORTA_SERIAL}...")
             ser = serial.Serial(PORTA_SERIAL, BAUD_RATE, timeout=1)
@@ -29,20 +26,19 @@ def ler_porta_serial():
                     
                     if "Distancia: Analogica - " in linha:
                         try:
-                            # Split seguro: garante que a linha realmente tem o caractere '-'
                             partes = linha.split("-")
                             if len(partes) > 1:
                                 valor_str = partes[1].strip()
                                 distancia_atual = float(valor_str)
                         except ValueError:
-                            pass # Ignora erros de conversão de string para float
+                            pass 
                             
-                time.sleep(0.01) # Pequena pausa para não estressar a CPU
+                time.sleep(0.01) 
                 
         except Exception as e:
             print(f'Erro na comunicação Serial: {e}')
             print('Aguardando 5 segundos para tentar reconectar...')
-            time.sleep(5) # Espera antes de tentar abrir a porta serial de novo
+            time.sleep(5) 
 
 HTML_TEMPLATE = """
 <!DOCTYPE html>
@@ -90,10 +86,9 @@ def api_dados():
     return jsonify({"distancia": distancia_atual})
 
 if __name__ == '__main__':
-    # Inicializa a thread do Arduino
+    
     thread_arduino = threading.Thread(target=ler_porta_serial, daemon=True)
     thread_arduino.start()
     
-    # Rodando na porta 5000 para evitar problemas de permissão de administrador (root)
-    # host='0.0.0.0' permite que outros aparelhos na mesma rede acessem o painel
+ 
     app.run(host='0.0.0.0', port=5000, debug=False)
